@@ -21,6 +21,50 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
+## Installation (Docker)
+
+This project runs locally with Docker — **nginx**, **PHP-FPM** (PHP 8.3), and **PostgreSQL 17**.
+
+### Requirements
+
+- [Docker](https://docs.docker.com/get-docker/) and Docker Compose
+- `make`
+
+### Setup
+
+```bash
+# 1. Copy the env file
+cp .env.example .env
+
+# 2. Build the stack and provision the app
+#    (runs: docker compose up -d --build, composer install, key:generate, migrate)
+make install
+
+# 3. Create a Filament admin user
+make exec cmd="php artisan make:filament-user"
+```
+
+That's it. The app is now available at:
+
+- **App:** http://localhost:8085
+- **Admin panel (Filament):** http://localhost:8085/admin
+- **PostgreSQL:** `localhost:5435` (db `orders`, user `orders`, password `secret`)
+
+### Common commands
+
+```bash
+# Run any command inside the app container
+make exec cmd="php artisan migrate"
+make exec cmd="composer require some/package"
+
+# Open a shell in the app container
+make exec
+
+# Front-end assets (run on the host)
+npm install
+npm run dev
+```
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
