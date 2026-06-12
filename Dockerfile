@@ -1,9 +1,9 @@
-FROM php:8.3-fpm-alpine
+FROM php:8.5-fpm-alpine
 
 RUN apk add --no-cache git unzip libzip-dev icu-dev postgresql-dev \
         freetype-dev libjpeg-turbo-dev libpng-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j"$(nproc)" pdo_pgsql bcmath intl zip opcache gd
+    && docker-php-ext-install -j"$(nproc)" pdo_pgsql bcmath intl zip gd
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
