@@ -1,102 +1,118 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Orders — Filament admin panel
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Управление **клиентами** и **заказами** на Laravel 13 + Filament v5, с ролями и правами доступа
+(spatie/laravel-permission). Запускается локально в Docker одной командой.
 
-## About Laravel
+## Что внутри
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Клиенты** — список с поиском и фильтрами, форма редактирования, мягкое удаление. Каждый клиент
+  привязан к учётной записи (`User`), сегмент-роль клиента (Обычный / VIP / Партнёр) хранится как
+  spatie-роль пользователя. Slug генерируется автоматически из имени + id.
+- **Заказы** — фильтры по статусу, типу и клиенту; статус показывается цветным бейджем
+  (новый / в работе / выполнен / отменён). Заказы клиента доступны вкладкой на его странице.
+- **Роли** — управление ролями и правами CRUD по клиентам и заказам прямо в панели.
+- **Доступы** — вход в панель и все действия разграничены политиками; клиентские аккаунты в админку
+  не пускаются.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+Стек контейнеров: **nginx** + **PHP-FPM 8.5** + **PostgreSQL 17**.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Требования
 
-## Installation (Docker)
-
-This project runs locally with Docker — **nginx**, **PHP-FPM** (PHP 8.3), and **PostgreSQL 17**.
-
-### Requirements
-
-- [Docker](https://docs.docker.com/get-docker/) and Docker Compose
+- [Docker](https://docs.docker.com/get-docker/) c Docker Compose
 - `make`
+- `git`
 
-### Setup
+Ничего больше ставить не нужно — PHP, Composer и Postgres живут в контейнерах.
+
+## Запуск с нуля
 
 ```bash
-# 1. Copy the env file
+# 1. Клонировать и зайти в папку
+git clone <repo-url> orders
+cd orders
+
+# 2. Создать .env (уже настроен на Postgres из docker-compose)
 cp .env.example .env
 
-# 2. Build the stack and provision the app
-#    (runs: docker compose up -d --build, composer install, key:generate, migrate)
+# 3. Собрать стек и поднять приложение
+#    (docker compose up -d --build, composer install, key:generate, migrate)
 make install
 
-# 3. Create a Filament admin user
-make exec cmd="php artisan make:filament-user"
+# 4а. Заполнить демо-данными: роли, 3 пользователя, 10 клиентов и ~40 заказов
+make exec cmd="php artisan db:seed"
+
+#     ── или ──
+
+# 4б. Если демо-данные не нужны — создать только администратора
+make exec cmd="php artisan make:filament-admin"
 ```
 
-That's it. The app is now available at:
+После этого приложение доступно:
 
-- **App:** http://localhost:8085
-- **Admin panel (Filament):** http://localhost:8085/admin
-- **PostgreSQL:** `localhost:5435` (db `orders`, user `orders`, password `secret`)
+| Что | Адрес |
+| --- | --- |
+| Приложение | http://localhost:8085 |
+| Админ-панель (Filament) | http://localhost:8085/admin |
+| PostgreSQL | `localhost:5435` (db `orders`, user `orders`, пароль `secret`) |
 
-### Common commands
+### Demo-учётки (после `db:seed`)
+
+| Роль | Email | Пароль | Доступ |
+| --- | --- | --- | --- |
+| admin | `admin@example.com` | `secret` | всё, включая управление ролями |
+| manager | `manager@example.com` | `password` | CRUD клиентов/заказов, без удаления клиентов |
+| viewer | `viewer@example.com` | `password` | только просмотр |
+
+> Созданные сидером **клиентские** аккаунты в панель не входят — у них нет прав, только сегмент-роль.
+
+## Создание администратора
 
 ```bash
-# Run any command inside the app container
+# интерактивно (спросит имя / email / пароль)
+make exec cmd="php artisan make:filament-admin"
+
+# или сразу с параметрами
+make exec cmd='php artisan make:filament-admin --name="Имя" --email=admin@site.com --password=secret123'
+```
+
+Команда создаёт пользователя, выдаёт ему роль `admin` и при необходимости досевает роли/права.
+
+## Тесты
+
+```bash
+make exec cmd="php artisan test"
+```
+
+Тесты идут на отдельной in-memory SQLite (см. `phpunit.xml`) и **не трогают** рабочую базу Postgres.
+
+## Полезные команды
+
+```bash
+# Любая команда внутри контейнера app
 make exec cmd="php artisan migrate"
+make exec cmd="php artisan db:seed"
 make exec cmd="composer require some/package"
 
-# Open a shell in the app container
+# Shell внутри контейнера
 make exec
 
-# Front-end assets (run on the host)
+# Сборка фронтенд-ассетов (на хосте)
 npm install
 npm run dev
 ```
 
-## Learning Laravel
+## Структура
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+| Путь | Назначение |
+| --- | --- |
+| `app/Models/{Client,Order,User}.php` | модели |
+| `app/Filament/Resources/` | ресурсы панели (Clients, Orders, Roles) |
+| `app/Policies/` | политики доступа |
+| `app/Enums/` | `OrderStatus`, `OrderType`, `ClientRole` |
+| `database/seeders/` | `DatabaseSeeder`, `RolePermissionSeeder` |
+| `tests/Feature/` | интеграционные тесты (панель, доступы) |
+| `docker/` | конфиги nginx и php |
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Лицензия
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
-```
-
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+[MIT](https://opensource.org/licenses/MIT).

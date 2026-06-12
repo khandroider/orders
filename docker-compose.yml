@@ -5,8 +5,9 @@ services:
     working_dir: /var/www/html
     volumes:
       - .:/var/www/html
-    env_file:
-      - .env
+    # No env_file: Laravel reads .env from disk. Injecting it as real OS env
+    # vars would let DB_CONNECTION override phpunit's sqlite and let tests run
+    # against (and wipe) the dev Postgres database.
     depends_on:
       postgres:
         condition: service_healthy
