@@ -55,9 +55,9 @@ class ClientResourceTest extends TestCase
 
         $client = Client::firstWhere('email', 'ivan@example.com');
 
-        // Profile + auto-generated slug.
+        // Profile + auto-generated slug (full name + id).
         $this->assertNotNull($client);
-        $this->assertSame('ivan-petrov', $client->slug);
+        $this->assertSame('ivan-petrov-'.$client->id, $client->slug);
 
         // A backing login account was created with the chosen password.
         $this->assertNotNull($client->user);
@@ -97,7 +97,7 @@ class ClientResourceTest extends TestCase
 
         $client->refresh();
 
-        $this->assertSame('new-name', $client->slug);
+        $this->assertSame('new-name-'.$client->id, $client->slug);
         $this->assertSame(ClientRole::Partner, $client->role);
         $this->assertTrue($client->user->hasRole('partner'));
         $this->assertFalse($client->user->hasRole('regular'));

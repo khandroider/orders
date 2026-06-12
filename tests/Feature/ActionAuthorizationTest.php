@@ -68,7 +68,7 @@ class ActionAuthorizationTest extends TestCase
         $this->fillFormData($component, ['name' => 'Renamed By Manager']);
         $component->call('save')->assertHasNoFormErrors();
 
-        $this->assertSame('renamed-by-manager', $client->fresh()->slug);
+        $this->assertSame('renamed-by-manager-'.$client->id, $client->fresh()->slug);
     }
 
     public function test_admin_sees_delete_actions(): void

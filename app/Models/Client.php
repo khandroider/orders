@@ -27,29 +27,24 @@ class Client extends Model
 
     protected static function booted(): void
     {
-        static::saving(function (Client $client): void {
-            if (empty($client->slug) || $client->isDirty('name')) {
-                $client->slug = static::uniqueSlug($client->name, $client->getKey());
+        // The slug is "<full name> + id", so it can only be built once the
+        // record has an id — generate it right after the insert.
+        static::created(function (Client $client): void {
+            $client->slug = static::makeSlug($client->name, $client->getKey());
+            $client->saveQuietly();
+        });
+
+        // Keep it in sync when the name changes (the id stays the same).
+        static::updating(function (Client $client): void {
+            if ($client->isDirty('name')) {
+                $client->slug = static::makeSlug($client->name, $client->getKey());
             }
         });
     }
 
-    public static function uniqueSlug(string $name, ?int $ignoreId = null): string
+    public static function makeSlug(string $name, int $id): string
     {
-        $base = Str::slug($name);
-        $slug = $base;
-        $suffix = 2;
-
-        while (static::withTrashed()
-            ->where('slug', $slug)
-            ->when($ignoreId, fn ($query) => $query->whereKeyNot($ignoreId))
-            ->exists()
-        ) {
-            $slug = "{$base}-{$suffix}";
-            $suffix++;
-        }
-
-        return $slug;
+        return Str::slug($name).'-'.$id;
     }
 
     /**
